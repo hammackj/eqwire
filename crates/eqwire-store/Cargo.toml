@@ -1,0 +1,20 @@
+[package]
+name = "eqwire-store"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+publish = false
+description = "eqwire's local SQLite store of what it has read"
+
+[lints]
+workspace = true
+
+[dependencies]
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+# SQLite compiled in, so there is nothing to
+# install and every machine has the same SQLite.
+rusqlite = { version = "0.43", features = ["bundled"] }
+sha2.workspace = true

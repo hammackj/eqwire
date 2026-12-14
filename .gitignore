@@ -1,0 +1,6 @@
+/target
+tmp/
+*.pcap
+*.pcapng
+*.sqlite
+*.sqlite-*

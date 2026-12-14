@@ -1,0 +1,25 @@
+[workspace]
+resolver = "2"
+members = ["crates/eqwire", "crates/eqwire-store"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+authors = ["Jacob Hammack <172781+hammackj@users.noreply.github.com>"]
+
+[workspace.lints.clippy]
+# Every unsafe block says why it is sound, right above it.
+undocumented_unsafe_blocks = "deny"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+anyhow = "1"
+sha2 = "0.10"
+flate2 = "1"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

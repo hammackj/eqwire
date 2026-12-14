@@ -1,0 +1,27 @@
+[package]
+name = "eqwire"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+publish = false
+description = "Reads EverQuest and EverQuest Legends game data out of captured network traffic"
+
+[lints]
+workspace = true
+
+[dependencies]
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+# The session layer zlib-compresses most packets.
+flate2.workspace = true
+# Reading captures: both tcpdump's pcap and dumpcap's pcapng, without libpcap.
+pcap-file = "2"
+# `eqwire collect` and `eqwire live` keep what they find in a local store.
+eqwire-store = { path = "../eqwire-store" }
+
+
+# Live capture (`live.rs`, `eqwire-sniff`): a packet socket, Linux only.
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"
