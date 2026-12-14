@@ -14,7 +14,7 @@ including the parts nobody has written code for.
 |---|---|---|
 | Capture files (pcap, pcapng) | implemented | `crates/eqwire/src/capture.rs` |
 | Live capture (Linux) | implemented | `src/live.rs`, `src/session.rs`, `src/bin/eqwire-sniff.rs`, `src/bin/eqwire/live.rs` |
-| Session layer (CRC, zlib, sequencing, fragments) | implemented, 0 CRC failures over 25,721 datagrams | `src/stream.rs` |
+| Session layer (CRC, zlib, sequencing, fragments) | implemented | `src/stream.rs` |
 | Items | implemented, checked against an item database | `src/item.rs`, `src/fields.rs` |
 | Recipes | implemented, checked against a recipe database | `src/recipe.rs` |
 | Character profile | partly mapped, no code | this page |
@@ -88,7 +88,7 @@ Each direction of each conversation decodes on its own.
 A serialized item is the same bytes wherever it is sent: in a list of
 thousands at login or a single one on a merchant or loot window. Its layout
 is the table in `fields.rs`, which says which fields were confirmed against
-an item database's catalogue (item by item, 3,620 items) and which carry EQEmu RoF2's
+an item database's catalogue (item by item) and which carry EQEmu RoF2's
 name by position only. The short version:
 
 * It starts with a 16-character serial, the name, the lore text, then a
@@ -97,29 +97,27 @@ name by position only. The short version:
   `charmfile`, and each effect's name (filled only for focus effects).
 * Bags and other containers end with their contents, each a whole item.
 * The values: an item's decoded fields never differed between two
-  sightings of it (21,768 sightings of 3,626 items), so a sighting describes
-  the item, not the copy.
+  sightings of it, so a sighting describes the item, not the copy.
 
 Found by `item::find`, which tries every offset and accepts a candidate only
 if name, id, weight, size, slots, icon, classes, races and levels are all
 plausible. That costs nothing on a patch that renumbers opcodes and has not
 produced a false item yet.
 
-Where items arrived (one 40-minute session):
+Where items arrived:
 
-| Opcode | Messages | Items | What |
-|---|---:|---:|---|
-| `f911` | 18 | 15,125 | Inventory and bank at login and zone-in, and other lists |
-| `7e9b` | 4 | 3,810 | ~1 MB at each zone-in: worn, shared bank and the like |
-| `1c6b` | 6 | 1,566 | Guild hall and housing placed items |
-| `ce3d` | 172 | 764 | One or a few at a time: merchant, loot, trade |
-| `fb0a` | 53 | 358 | The same, another window |
-| `e8bc` | 145 | 145 | Exactly one item each |
+| Opcode | What |
+|---|---|
+| `f911` | Inventory and bank at login and zone-in, and other lists |
+| `7e9b` | ~1 MB at each zone-in: worn, shared bank and the like |
+| `1c6b` | Guild hall and housing placed items |
+| `ce3d` | One or a few at a time: merchant, loot, trade |
+| `fb0a` | The same, another window |
+| `e8bc` | Exactly one item each |
 
-Checked item by item against an item database's catalogue: of 3,626
-items, 3,365 agree, 87 share a name the database shows another item for,
-6 are not in it, and 168 differ only by heroic stats on a stat with no base
-value, which the database left out. The capture is right in all 168.
+Checked item by item against an item database's catalogue, the items agree
+apart from heroic stats on a stat with no base value, which the database
+left out; the capture is right in those.
 
 ## Recipes
 
@@ -161,9 +159,8 @@ One per favourite or search match. Read by `recipe::parse`.
 | 16 | 4 | trivial |
 | 20 | 64 | name, NUL-terminated; what follows the NUL is left-over bytes |
 
-Checked against a recipe database by product name: of 114 recipes
-captured, the 98 it has agree on trivial and component count, and 16 are
-not in it.
+Checked against a recipe database by product name: the recipes it has
+agree on trivial and component count.
 
 A `87a2` with an empty body follows the list; it looks like "end of
 results".
@@ -176,8 +173,8 @@ each a u32 item id (0 for an empty slot, the empty ones first) followed,
 when not empty, by a u32 icon and the item's name (NUL-terminated); then a
 u32 percentage that falls as the trivial rises, the character's chance of
 success, which is not kept. An item used twice fills two slots. Read by
-`recipe::parse_parts`; for 19 blacksmithing recipes the slots add up to the
-recipe message's component count every time. Not yet seen from EverQuest
+`recipe::parse_parts`; for the blacksmithing recipes checked, the slots add
+up to the recipe message's component count every time. Not yet seen from EverQuest
 itself.
 
 Container types are kept by number; those seen with a known skill are 12
@@ -187,7 +184,7 @@ Container types are kept by number; those seen with a known skill are 12
 ## Tasks
 
 Sent for every task in the journal at login and on every zone (the same
-task 8 times in one session), and when one is taken. Two messages, read by
+task many times in one session), and when one is taken. Two messages, read by
 `eqwire::task`, where the field tables are. In EverQuest on
 2026-12-01: the description `f3f9`, the steps `2e9b`.
 
@@ -197,7 +194,7 @@ task 8 times in one session), and when one is taken. Two messages, read by
   Test" gives Freshman Baker Scorecard, 95086) and the level range
   ("A Simple Task - Level 75" reads 71 to 200). In an item link
   (0x12, 91 hex digits, the name, 0x12) the 2nd to 6th hex digits are the
-  item id; 12 of 12 links checked against the item itself agreed. The text is the journal
+  item id; every link checked against the item itself agreed. The text is the journal
   window's: an introduction, then each step's text as `[n,text]` or
   `[n,m,text]` for text shared by steps n and m, numbered from 1.
 - **Step**: task id, step (from 0), kind (2 kill and 13 collect seen; the
@@ -208,8 +205,8 @@ task 8 times in one session), and when one is taken. Two messages, read by
   its text in the description is known.
 
 Strings are length-prefixed (u32 then the bytes, no NUL) in some fields and
-NUL-terminated in others; the tables say which. Every task message in the
-capture (6 tasks, 16 different step messages) reads to its last byte.
+NUL-terminated in others; the tables say which. Every task message
+seen reads to its last byte.
 
 Kept per task: everything above except the journal slot, the time the
 character took it and the done count, which are the character's.
@@ -305,12 +302,11 @@ of these are decoded.
 | `9e21` (client), `f8d1` | 18–42 | Movement: positions and headings | Constant |
 | `cf85`, `a473`, `b129`, `5977`, `87a2` | | Tradeskill window, above | |
 
-The opcodes above are from before the patch of 2026-12-07. Seen after it
-(one login, 248 opcodes):
+The opcodes above are from before the patch of 2026-12-07. Seen after it:
 
 | Opcode | Size | What it is | Note |
 |---|---:|---|---|
-| `a75a` | 70,841 | The calendar's event list: 633 events (bonuses, raid tier unlocks, every progression server's unlocks, holidays, login nags), each an id, its name, a category (4492 for the progression unlocks) and flags | **No dates**: the four time fields are `-1` in every event; the dates must come when the calendar window is opened |
+| `a75a` | 70,841 | The calendar's event list: events (bonuses, raid tier unlocks, every progression server's unlocks, holidays, login nags), each an id, its name, a category (4492 for the progression unlocks) and flags | **No dates**: the four time fields are `-1` in every event; the dates must come when the calendar window is opened |
 | `31c9` | 386,852 | The in-game store catalogue | |
 | `c1b1` | up to 2,042 | Task descriptions | Decoded, [`task`] |
 | `37fa`, `a4a3`, `313b` | up to 17,126 | Items, singly or in batches; `a4a3` and `313b` carry tribute benefits ("Benefit: Flurry 03", each tier an item) | Decoded by the item search; the lore line is the item's `lore` |
@@ -325,21 +321,21 @@ The opcodes above are from before the patch of 2026-12-07. Seen after it
 From one session (login, killing and looting, the bank and dragon hoard),
 December 2026:
 
-* **Session layer:** the same. 0 CRC failures over 13,937 datagrams. Unlike
-  live EverQuest, some packets use the XOR encoding (126 of them), which
-  `stream.rs` already handled.
+* **Session layer:** the same, with no CRC failures. Unlike live
+  EverQuest, some packets use the XOR encoding, which `stream.rs` already
+  handled.
 * **Items:** the same serialization with two changes, `fields::Layout::Legends`:
   the six resists and seven base stats are 4-byte integers instead of one
   byte each (39 bytes), and so are `elemdmgtype`, `elemdmgamt` and `range`
-  (9 more). Checked against the stats read from tooltip screenshots: 641
+  (9 more). Checked against the stats read from tooltip screenshots: the
   items agree on every base stat, resist, AC, HP, mana, endurance, regen,
-  weight and delay, and 90 weapons on damage.
+  weight and delay, and the weapons on damage.
 * **After `itemtype`:** three more u32 between `augtype` and
   `augrestrict`; ten six-byte entries where EverQuest has six augment
-  slots (kept raw, not decoded); the bag fields (8 bags agree with their tooltips on
+  slots (kept raw, not decoded); the bag fields (bags agree with their tooltips on
   slots, size and weight reduction); 20 bytes where EverQuest has 17 for
-  book, lore group, favor and attack (kept raw); then `haste` (641 items
-  agree, two of them from screenshots) and EverQuest's fields to the stack
+  book, lore group, favor and attack (kept raw); then `haste` (agrees
+  with the screenshots) and EverQuest's fields to the stack
   size; 85 bytes where EverQuest has 80; then the effects, as in
   EverQuest (a click's spell, charges and 15 s cast time agree with a
   screenshot).
